@@ -1,0 +1,1 @@
+- [GitHub branch publishing](github-branch-publishing.md) — API-created GitHub commits are not automatically available as local Git objects.
