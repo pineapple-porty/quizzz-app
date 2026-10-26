@@ -1,1 +1,2 @@
 - [GitHub branch publishing](github-branch-publishing.md) — API-created GitHub commits are not automatically available as local Git objects.
+- [npm lockfile proxy URLs](npm-lockfile-proxy-urls.md) — package installation can rewrite lockfile download URLs to an environment-only proxy.
