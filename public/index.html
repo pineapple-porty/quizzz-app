@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f5ed">
+    <meta name="theme-color" content="#e8b7b2">
     <meta name="description" content="A better kind of brain break. Pick a topic, follow your curiosity, and see what you know.">
     <title>zachs-quiz — Big questions. Good vibes.</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -28,6 +28,7 @@
         <nav class="site-nav" id="primary-nav" aria-label="Main navigation">
           <a href="#topics">Topics</a>
           <a href="#how-it-works">How it works</a>
+          <a href="#account">Log in</a>
           <a class="button button--small" href="#topics">
             Find a quiz
             <span aria-hidden="true">↗</span>
@@ -102,30 +103,32 @@
             <p class="section-note">There’s always something new to learn.<br>And something old to finally remember.</p>
           </div>
 
-          <div class="topic-grid">
-            <article class="topic-card topic-card--science">
-              <div class="topic-icon" aria-hidden="true">S<span>✳</span></div>
-              <p class="topic-kicker">THE NATURAL WORLD</p>
-              <h3>Science</h3>
-              <p>Big ideas, tiny details, and the “how is that possible?” stuff.</p>
-              <span class="topic-arrow" aria-hidden="true">↗</span>
-            </article>
+          <p class="quiz-list-status" id="quiz-list-status" role="status" aria-live="polite">Loading quizzes…</p>
+          <div class="quiz-grid" id="quiz-list"></div>
 
-            <article class="topic-card topic-card--history">
-              <div class="topic-icon" aria-hidden="true">H<span>◷</span></div>
-              <p class="topic-kicker">THEN &amp; THERE</p>
-              <h3>History</h3>
-              <p>Plot twists from the past that are stranger than fiction.</p>
-              <span class="topic-arrow" aria-hidden="true">↗</span>
-            </article>
+          <section class="quiz-play-panel" id="quiz-play" aria-labelledby="quiz-title" hidden>
+            <button class="quiz-back-button" id="quiz-back" type="button">← Back to quizzes</button>
+            <p class="quiz-meta" id="quiz-meta"></p>
+            <h3 id="quiz-title"></h3>
+            <p class="quiz-description" id="quiz-description"></p>
+            <p class="quiz-form-status" id="quiz-form-status" role="status" aria-live="polite"></p>
+            <form id="quiz-form">
+              <div class="quiz-question-list" id="quiz-questions"></div>
+              <button class="quiz-action-button" type="submit">Submit answers</button>
+            </form>
+          </section>
 
-            <article class="topic-card topic-card--culture">
-              <div class="topic-icon" aria-hidden="true">P<span>♫</span></div>
-              <p class="topic-kicker">ON YOUR RADAR</p>
-              <h3>Pop culture</h3>
-              <p>Movies, music, and the moments everyone talked about.</p>
-              <span class="topic-arrow" aria-hidden="true">↗</span>
-            </article>
+          <section class="quiz-results" id="quiz-results" aria-labelledby="quiz-results-title" hidden>
+            <p class="quiz-meta">QUIZ COMPLETE</p>
+            <h3 id="quiz-results-title">Your results</h3>
+            <p class="quiz-score" id="quiz-score"></p>
+            <p class="quiz-percent" id="quiz-percent"></p>
+            <h4>Answer review</h4>
+            <ol class="quiz-review" id="quiz-review"></ol>
+            <div class="quiz-result-actions">
+              <button class="quiz-action-button" id="quiz-retry" type="button">Retry quiz</button>
+              <button class="quiz-secondary-button" id="quiz-results-back" type="button">Back to quizzes</button>
+            </div>
           </div>
         </div>
       </section>
@@ -153,6 +156,45 @@
               <div><h3>Leave a little smarter</h3><p>Every answer is a chance to learn something fun.</p></div>
             </li>
           </ol>
+        </div>
+      </section>
+
+      <section class="account-section" id="account" aria-labelledby="account-title">
+        <div class="shell account-layout">
+          <div class="account-intro">
+            <p class="account-eyebrow">YOUR QUIZZZZ ACCOUNT</p>
+            <h2 id="account-title">Keep your curiosity close.</h2>
+            <p>Sign in or create an account to get started.</p>
+          </div>
+
+          <div class="account-card">
+            <p class="account-status" id="account-status" role="status" aria-live="polite"></p>
+            <div class="account-forms" id="account-forms">
+              <form class="account-form" id="login-form">
+                <h3>Log in</h3>
+                <label for="login-username">Username</label>
+                <input id="login-username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+">
+                <label for="login-password">Password</label>
+                <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+                <button class="account-button" type="submit">Log in</button>
+              </form>
+
+              <form class="account-form" id="register-form">
+                <h3>Create an account</h3>
+                <label for="register-username">Username</label>
+                <input id="register-username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+">
+                <label for="register-password">Password <span>(8 characters or more)</span></label>
+                <input id="register-password" name="password" type="password" autocomplete="new-password" required minlength="8">
+                <button class="account-button" type="submit">Create account</button>
+              </form>
+            </div>
+
+            <div class="account-panel" id="signed-in-panel" hidden>
+              <h3>You’re signed in</h3>
+              <p>Playing as <strong id="signed-in-username"></strong></p>
+              <button class="account-button" id="logout-button" type="button">Log out</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>
