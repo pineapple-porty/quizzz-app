@@ -342,6 +342,43 @@ test("production cookies are Secure and unconfigured auth fails explicitly", asy
   assert.deepEqual(await unavailable.json(), { error: "Authentication is unavailable" });
 });
 
+test("malformed JSON and compressed request bodies are rejected without affecting the server", async (t) => {
+  const harness = await createApplicationHarness();
+  t.after(() => new Promise((resolve, reject) => {
+    harness.server.close((error) => error ? reject(error) : resolve());
+  }));
+
+  const malformedBodies = [
+    {
+      name: "malformed JSON",
+      headers: { "Content-Type": "application/json" },
+      body: '{"username":',
+    },
+    {
+      name: "invalid gzip-compressed JSON",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Encoding": "gzip",
+      },
+      body: Buffer.from("not a valid gzip stream"),
+    },
+  ];
+
+  for (const malformed of malformedBodies) {
+    const response = await fetch(`${harness.url}/api/auth/register`, {
+      method: "POST",
+      headers: malformed.headers,
+      body: malformed.body,
+    });
+    assert.equal(response.status, 400, `${malformed.name} should be rejected`);
+    assert.deepEqual(await response.json(), { error: "Invalid request body" });
+
+    const health = await fetch(`${harness.url}/api/health`);
+    assert.equal(health.status, 200, `server should remain usable after ${malformed.name}`);
+    assert.deepEqual(await health.json(), { status: "ok", service: "quiz-app" });
+  }
+});
+
 test("application starts in mock mode and serves the landing page", async (t) => {
   const app = createApp({
     pool: createFakePool(),
