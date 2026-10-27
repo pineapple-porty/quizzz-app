@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiz — zachs-quiz</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/quiz.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark">z</span><span>zachs-quiz</span></a><a href="/#topics">All quizzes</a></div></header>
+    <main class="quiz-page shell">
+      <p id="quiz-status" class="quiz-list-status" role="status" aria-live="polite">Loading quiz…</p>
+      <section id="quiz-content" class="quiz-play-panel" hidden>
+        <p id="quiz-meta" class="quiz-meta"></p><h1 id="quiz-title"></h1><p id="quiz-description" class="quiz-description"></p>
+        <form id="quiz-form"><div id="quiz-questions" class="quiz-question-list"></div><p id="play-status" class="quiz-form-status" role="status" aria-live="polite"></p><button class="quiz-action-button" type="submit">Submit answers</button></form>
+      </section>
+      <section id="quiz-results" class="quiz-results" hidden>
+        <p class="quiz-meta">QUIZ COMPLETE</p><h2>Your results</h2><p id="quiz-score" class="quiz-score"></p><p id="quiz-percent" class="quiz-percent"></p>
+        <h3>Answer review</h3><ol id="quiz-review" class="quiz-review"></ol>
+        <div class="quiz-result-actions"><button id="quiz-retry" class="quiz-action-button" type="button">Retry quiz</button><a class="quiz-secondary-button" href="/#topics">Back to quizzes</a></div>
+      </section>
+    </main>
+  </body>
+</html>
