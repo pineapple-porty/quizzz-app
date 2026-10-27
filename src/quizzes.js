@@ -10,7 +10,7 @@ function logQuizError(action, error) {
   console.error(`${action} failed:`, error.message);
 }
 
-function installQuizRoutes(app, { pool, authenticate }) {
+function installQuizRoutes(app, { pool, authenticate, requireRole }) {
   app.get("/api/quizzes", async (_request, response) => {
     try {
       const result = await pool.query(
@@ -25,6 +25,59 @@ function installQuizRoutes(app, { pool, authenticate }) {
     } catch (error) {
       logQuizError("Quiz list request", error);
       response.status(500).json({ error: "Unable to load quizzes" });
+    }
+  });
+
+  app.post("/api/admin/quizzes", authenticate, requireRole("teacher", "admin"), async (request, response) => {
+    const { title, description = "", difficulty, base_points: basePoints, questions } = request.body || {};
+    const pointRanges = {
+      noobie: [2, 3], easy: [10, 12], medium: [13, 18], hard: [19, 25],
+      very_hard: [25, 35], impossible: [36, 50],
+    };
+    const range = pointRanges[difficulty];
+    const validQuestions = Array.isArray(questions) && questions.length > 0 &&
+      questions.every((question) =>
+        question && typeof question.text === "string" && question.text.trim() &&
+        hasValidOptions(question.options) &&
+        Number.isInteger(question.correct_index) && question.correct_index >= 0 && question.correct_index <= 3
+      );
+    if (
+      typeof title !== "string" || !title.trim() || title.trim().length > 120 ||
+      typeof description !== "string" || description.length > 500 ||
+      !range || !Number.isInteger(basePoints) || basePoints < range[0] || basePoints > range[1] ||
+      !validQuestions
+    ) {
+      response.status(400).json({ error: "Enter valid quiz details and at least one question with four choices." });
+      return;
+    }
+
+    let quizId;
+    try {
+      const created = await pool.query(
+        `INSERT INTO quizzes (title, description, difficulty, base_points)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [title.trim(), description.trim(), difficulty, basePoints],
+      );
+      quizId = created.rows[0]?.id;
+      if (!quizId) throw new Error("Quiz insert returned no id");
+      for (const [index, question] of questions.entries()) {
+        await pool.query(
+          `INSERT INTO questions (quiz_id, position, text, options, correct_index)
+           VALUES ($1, $2, $3, $4::jsonb, $5)`,
+          [quizId, index + 1, question.text.trim(), JSON.stringify(question.options.map((option) => option.trim())), question.correct_index],
+        );
+      }
+      response.status(201).json({ id: quizId, title: title.trim() });
+    } catch (error) {
+      if (quizId) {
+        try {
+          await pool.query("DELETE FROM quizzes WHERE id = $1", [quizId]);
+        } catch (cleanupError) {
+          logQuizError("Incomplete quiz cleanup", cleanupError);
+        }
+      }
+      logQuizError("Quiz creation", error);
+      response.status(500).json({ error: "Unable to create quiz" });
     }
   });
 
