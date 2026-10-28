@@ -1,0 +1,2 @@
+- [Git workflow priority](git-workflow-priority.md) — Follow the project Git protocol as a top-priority requirement for all branch and commit work.
+- [Phase 4 merge gate](phase4-merge-gate.md) — Keep Phase 4 separate until every feature works; teacher login was a targeted offshoot, not Phase 4 approval.
