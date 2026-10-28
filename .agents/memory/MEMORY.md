@@ -1,4 +1,0 @@
-- [GitHub branch publishing](github-branch-publishing.md) — API-created GitHub commits are not automatically available as local Git objects.
-- [npm lockfile proxy URLs](npm-lockfile-proxy-urls.md) — package installation can rewrite lockfile download URLs to an environment-only proxy.
-- [Isolated preview workflows](isolated-preview-workflows.md) — workflow config edits the root `.replit`; confirm the live process source when restoring it.
-- [Approved teacher role](approved-teacher-role.md) — the user confirmed the Spec Doc approves the teacher role; preserve it when implementing role behavior.

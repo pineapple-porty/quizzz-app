@@ -44,7 +44,6 @@ function createApp(options = {}) {
   installQuizRoutes(app, {
     pool: dbPool,
     authenticate: auth.authenticate,
-    requireRole: auth.requireRole,
   });
 
   app.get("/api/me", auth.authenticate, (request, response) => {
@@ -63,10 +62,6 @@ function createApp(options = {}) {
   });
 
   app.use(express.static(path.join(__dirname, "public")));
-
-  app.get("/quizzes/:id", (_request, response) => {
-    response.sendFile(path.join(__dirname, "public", "quiz.html"));
-  });
 
   app.use((request, response) => {
     response.status(404).json({

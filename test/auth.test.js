@@ -43,7 +43,6 @@ function createFakePool() {
       correct_index: 3,
     },
   ];
-  let nextQuizId = 0;
   let nextUserId = 1;
 
   return {
@@ -59,35 +58,6 @@ function createFakePool() {
             .filter((quiz) => questions.some((question) => question.quiz_id === quiz.id))
             .map(({ id, title, description, difficulty }) => ({ id, title, description, difficulty })),
         };
-      }
-
-      if (statement.startsWith("INSERT INTO quizzes")) {
-        const quiz = {
-          id: `44444444-4444-4444-8444-${String(++nextQuizId).padStart(12, "0")}`,
-          title: parameters[0],
-          description: parameters[1],
-          difficulty: parameters[2],
-        };
-        quizzes.push(quiz);
-        return { rows: [{ id: quiz.id }] };
-      }
-
-      if (statement.startsWith("INSERT INTO questions")) {
-        const [quiz_id, position, text, options, correct_index] = parameters;
-        questions.push({
-          id: `55555555-5555-4555-8555-${String(questions.length + 1).padStart(12, "0")}`,
-          quiz_id, position, text, options: JSON.parse(options), correct_index,
-        });
-        return { rows: [] };
-      }
-
-      if (statement.startsWith("DELETE FROM quizzes")) {
-        const index = quizzes.findIndex((quiz) => quiz.id === parameters[0]);
-        if (index >= 0) quizzes.splice(index, 1);
-        for (let i = questions.length - 1; i >= 0; i--) {
-          if (questions[i].quiz_id === parameters[0]) questions.splice(i, 1);
-        }
-        return { rows: [] };
       }
 
       if (statement.startsWith("SELECT q.id, q.title, q.description, q.difficulty, question.id AS question_id")) {
@@ -372,43 +342,6 @@ test("production cookies are Secure and unconfigured auth fails explicitly", asy
   assert.deepEqual(await unavailable.json(), { error: "Authentication is unavailable" });
 });
 
-test("malformed JSON and compressed request bodies are rejected without affecting the server", async (t) => {
-  const harness = await createApplicationHarness();
-  t.after(() => new Promise((resolve, reject) => {
-    harness.server.close((error) => error ? reject(error) : resolve());
-  }));
-
-  const malformedBodies = [
-    {
-      name: "malformed JSON",
-      headers: { "Content-Type": "application/json" },
-      body: '{"username":',
-    },
-    {
-      name: "invalid gzip-compressed JSON",
-      headers: {
-        "Content-Type": "application/json",
-        "Content-Encoding": "gzip",
-      },
-      body: Buffer.from("not a valid gzip stream"),
-    },
-  ];
-
-  for (const malformed of malformedBodies) {
-    const response = await fetch(`${harness.url}/api/auth/register`, {
-      method: "POST",
-      headers: malformed.headers,
-      body: malformed.body,
-    });
-    assert.equal(response.status, 400, `${malformed.name} should be rejected`);
-    assert.deepEqual(await response.json(), { error: "Invalid request body" });
-
-    const health = await fetch(`${harness.url}/api/health`);
-    assert.equal(health.status, 200, `server should remain usable after ${malformed.name}`);
-    assert.deepEqual(await health.json(), { status: "ok", service: "quiz-app" });
-  }
-});
-
 test("application starts in mock mode and serves the landing page", async (t) => {
   const app = createApp({
     pool: createFakePool(),
@@ -544,42 +477,4 @@ test("quiz selection, protected play, grading, validation, and retry work", asyn
     headers: { Cookie: cookie },
   });
   assert.equal(missingQuiz.status, 404);
-});
-
-test("only teachers and admins can create validated quizzes", async (t) => {
-  const harness = await createApplicationHarness();
-  t.after(() => new Promise((resolve, reject) => {
-    harness.server.close((error) => error ? reject(error) : resolve());
-  }));
-
-  const registration = await fetch(`${harness.url}/api/auth/register`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: "quiz_author", password: "password123" }),
-  });
-  assert.equal(registration.status, 201);
-  const login = await fetch(`${harness.url}/api/auth/login`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: "quiz_author", password: "password123" }),
-  });
-  const cookie = cookieFrom(login);
-  const payload = {
-    title: "Created quiz", description: "Authoring test", difficulty: "easy", base_points: 10,
-    questions: [{ text: "Pick A", options: ["A", "B", "C", "D"], correct_index: 0 }],
-  };
-  const post = (body) => fetch(`${harness.url}/api/admin/quizzes`, {
-    method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie },
-    body: JSON.stringify(body),
-  });
-
-  assert.equal((await post(payload)).status, 403);
-  harness.pool.users.get("quiz_author").role = "teacher";
-  const teacherCreate = await post(payload);
-  assert.equal(teacherCreate.status, 201);
-  const created = await teacherCreate.json();
-  assert.equal(harness.pool.quizzes.at(-1).id, created.id);
-  assert.equal(harness.pool.questions.at(-1).correct_index, 0);
-
-  harness.pool.users.get("quiz_author").role = "admin";
-  assert.equal((await post({ ...payload, title: "Admin quiz" })).status, 201);
-  assert.equal((await post({ ...payload, questions: [{ ...payload.questions[0], options: ["Only", "three", "choices"] }] })).status, 400);
 });

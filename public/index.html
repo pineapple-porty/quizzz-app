@@ -93,6 +93,46 @@
         </div>
       </section>
 
+      <section class="topic-section" id="topics" aria-labelledby="topics-title">
+        <div class="shell">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">FOLLOW YOUR CURIOSITY</p>
+              <h2 id="topics-title">Where should we start?</h2>
+            </div>
+            <p class="section-note">There’s always something new to learn.<br>And something old to finally remember.</p>
+          </div>
+
+          <p class="quiz-list-status" id="quiz-list-status" role="status" aria-live="polite">Loading quizzes…</p>
+          <div class="quiz-grid" id="quiz-list"></div>
+
+          <section class="quiz-play-panel" id="quiz-play" aria-labelledby="quiz-title" hidden>
+            <button class="quiz-back-button" id="quiz-back" type="button">← Back to quizzes</button>
+            <p class="quiz-meta" id="quiz-meta"></p>
+            <h3 id="quiz-title"></h3>
+            <p class="quiz-description" id="quiz-description"></p>
+            <p class="quiz-form-status" id="quiz-form-status" role="status" aria-live="polite"></p>
+            <form id="quiz-form">
+              <div class="quiz-question-list" id="quiz-questions"></div>
+              <button class="quiz-action-button" type="submit">Submit answers</button>
+            </form>
+          </section>
+
+          <section class="quiz-results" id="quiz-results" aria-labelledby="quiz-results-title" hidden>
+            <p class="quiz-meta">QUIZ COMPLETE</p>
+            <h3 id="quiz-results-title">Your results</h3>
+            <p class="quiz-score" id="quiz-score"></p>
+            <p class="quiz-percent" id="quiz-percent"></p>
+            <h4>Answer review</h4>
+            <ol class="quiz-review" id="quiz-review"></ol>
+            <div class="quiz-result-actions">
+              <button class="quiz-action-button" id="quiz-retry" type="button">Retry quiz</button>
+              <button class="quiz-secondary-button" id="quiz-results-back" type="button">Back to quizzes</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="how-section" id="how-it-works" aria-labelledby="how-title">
         <div class="shell how-inner">
           <div class="how-intro">
@@ -152,20 +192,9 @@
             <div class="account-panel" id="signed-in-panel" hidden>
               <h3>You’re signed in</h3>
               <p>Playing as <strong id="signed-in-username"></strong></p>
-              <a class="account-button create-quiz-link" id="create-quiz-link" href="/create-quiz.html" hidden>Create a quiz</a>
               <button class="account-button" id="logout-button" type="button">Log out</button>
             </div>
           </div>
-        </div>
-      </section>
-      <section class="topic-section" id="topics" aria-labelledby="topics-title">
-        <div class="shell">
-          <div class="section-heading">
-            <div><p class="eyebrow">FOLLOW YOUR CURIOSITY</p><h2 id="topics-title">Where should we start?</h2></div>
-            <p class="section-note">There’s always something new to learn.<br>And something old to finally remember.</p>
-          </div>
-          <p class="quiz-list-status" id="quiz-list-status" role="status" aria-live="polite">Loading quizzes…</p>
-          <div class="quiz-grid" id="quiz-list"></div>
         </div>
       </section>
     </main>
