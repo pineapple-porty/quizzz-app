@@ -1,1 +1,1 @@
-- [Git workflow priority](git-workflow-priority.md) — Follow AI_docs/git_instructions.md for Git work; never infer permission to merge or commit to main.
+- [Git workflow priority](git-workflow-priority.md) — Keep feature branches; user authorizes merging tested branches into main without asking again.

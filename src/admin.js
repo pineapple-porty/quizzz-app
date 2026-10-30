@@ -235,7 +235,7 @@ function installAdminRoutes(app, { pool, authenticate, requireRole }) {
       const result = await pool.query(
         `SELECT RANK() OVER (ORDER BY COUNT(a.id) DESC) AS rank,
                 u.username, COUNT(a.id)::integer AS completed_attempts,
-                u.points, LEAST(100, FLOOR(SQRT(GREATEST(u.points, 0)::numeric / 50)) + 1)::integer AS level
+                LEAST(100, FLOOR(SQRT(GREATEST(u.points, 0)::numeric / 50)) + 1)::integer AS level
          FROM users u
          LEFT JOIN attempts a ON a.user_id = u.id
          GROUP BY u.id
@@ -252,15 +252,30 @@ function installAdminRoutes(app, { pool, authenticate, requireRole }) {
     if (!UUID_PATTERN.test(request.params.id)) return response.status(404).json({ error: "Quiz not found" });
     try {
       const result = await pool.query(
-        `SELECT RANK() OVER (
-                  ORDER BY MAX(a.correct) DESC, MIN(a.created_at) ASC, COUNT(*) ASC
+        `WITH quiz_attempts AS (
+           SELECT id, user_id, correct, total, created_at
+           FROM attempts
+           WHERE quiz_id = $1
+         ),
+         attempt_summary AS (
+           SELECT user_id, MAX(correct)::integer AS highest_score,
+                  MIN(created_at) AS first_completion, COUNT(*)::integer AS completed_attempts
+           FROM quiz_attempts
+           GROUP BY user_id
+         ),
+         best_attempt AS (
+           SELECT DISTINCT ON (user_id) user_id, correct, total
+           FROM quiz_attempts
+           ORDER BY user_id, correct DESC, created_at ASC, id ASC
+         )
+         SELECT RANK() OVER (
+                  ORDER BY s.highest_score DESC, s.first_completion ASC, s.completed_attempts ASC
                 ) AS rank,
-                u.username, MAX(a.correct)::integer AS highest_score,
-                MAX(a.total)::integer AS total_questions, COUNT(*)::integer AS completed_attempts
-         FROM attempts a
-         JOIN users u ON u.id = a.user_id
-         WHERE a.quiz_id = $1
-         GROUP BY u.id
+                u.username, b.correct::integer AS highest_score,
+                b.total::integer AS total_questions, s.completed_attempts
+         FROM attempt_summary s
+         JOIN best_attempt b ON b.user_id = s.user_id
+         JOIN users u ON u.id = s.user_id
          ORDER BY rank, u.username`,
         [request.params.id],
       );

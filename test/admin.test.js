@@ -44,7 +44,7 @@ function createHarness() {
       if (statement.startsWith("SELECT RANK() OVER (ORDER BY COUNT(a.id)")) {
         return { rows: [{ rank: 1, username: "player_one", completed_attempts: 3, level: 2 }] };
       }
-      if (statement.startsWith("SELECT RANK() OVER ( ORDER BY MAX(a.correct)")) {
+      if (statement.startsWith("WITH quiz_attempts AS")) {
         return { rows: [{ rank: 1, username: "player_one", highest_score: 8, total_questions: 10, completed_attempts: 3 }] };
       }
       throw new Error(`Unexpected SQL: ${statement}`);
@@ -120,10 +120,35 @@ test("teacher operations are protected and leaderboards are public", async (t) =
   ));
   const overall = await fetch(`${harness.url}/api/leaderboard`);
   assert.equal(overall.status, 200);
-  assert.equal((await overall.json())[0].completed_attempts, 3);
+  const overallRows = await overall.json();
+  assert.equal(overallRows[0].completed_attempts, 3);
+  assert.deepEqual(Object.keys(overallRows[0]).sort(), [
+    "completed_attempts", "level", "rank", "username",
+  ]);
   const perQuiz = await fetch(`${harness.url}/api/quizzes/${quizId}/leaderboard`);
   assert.equal(perQuiz.status, 200);
-  assert.equal((await perQuiz.json())[0].highest_score, 8);
+  const perQuizRows = await perQuiz.json();
+  assert.equal(perQuizRows[0].highest_score, 8);
+  const overallQuery = harness.pool.calls.find((call) =>
+    call.statement.startsWith("SELECT RANK() OVER (ORDER BY COUNT(a.id)"),
+  );
+  assert.ok(overallQuery);
+  assert.deepEqual(overallQuery.params, []);
+  assert.match(overallQuery.statement, /u\.username, COUNT\(a\.id\)::integer AS completed_attempts/);
+  assert.doesNotMatch(overallQuery.statement, /(?:^|,\s*)u\.points(?:\s*(?:,|FROM|$))/);
+  const perQuizQuery = harness.pool.calls.find((call) =>
+    call.statement.startsWith("WITH quiz_attempts AS"),
+  );
+  assert.ok(perQuizQuery);
+  assert.deepEqual(perQuizQuery.params, [quizId], "quiz ID is passed as a SQL parameter");
+  assert.match(perQuizQuery.statement, /SELECT DISTINCT ON \(user_id\) user_id, correct, total/);
+  assert.match(perQuizQuery.statement, /ORDER BY user_id, correct DESC, created_at ASC, id ASC/);
+  assert.match(
+    perQuizQuery.statement,
+    /ORDER BY s\.highest_score DESC, s\.first_completion ASC, s\.completed_attempts ASC/,
+  );
+  assert.match(perQuizQuery.statement, /b\.correct::integer AS highest_score, b\.total::integer AS total_questions/);
+  assert.doesNotMatch(perQuizQuery.statement, /MAX\(a\.total\)/);
 
   for (const [method, path] of [
     ["GET", "/api/admin/quizzes"], ["GET", "/api/admin/players"],
