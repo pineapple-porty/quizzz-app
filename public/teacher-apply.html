@@ -31,8 +31,9 @@
         <p class="teacher-apply-intro">Choose your U.S. school or district, then enter your name and email.</p>
 
         <aside class="teacher-demo-notice" role="note">
-          <strong>Demo mode:</strong> a one-time code will appear on this page; no email is sent.
-          Demo applications do not verify employment or district email. The directory lists U.S. public schools and districts.
+          <strong>Demo mode:</strong> a one-time code appears on this page; no email is sent and school employment is not verified.
+          Demo applications do not verify school or district email. The directory lists U.S. public schools and districts.
+          Production applications require an approved school or district email address.
         </aside>
 
         <form id="teacher-application-form" class="teacher-form" novalidate>
@@ -64,7 +65,7 @@
           <div class="teacher-field">
             <label for="applicant-email">Email</label>
             <input id="applicant-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-            <p class="teacher-field-help">In demo mode this address is not verified or stored.</p>
+            <p class="teacher-field-help">In demo mode this address is not verified or stored. Production codes are sent only to an approved email domain for the selected school or district.</p>
           </div>
 
           <p class="teacher-form-message" id="application-message" role="status" aria-live="polite"></p>
@@ -73,15 +74,18 @@
 
         <section class="teacher-code-panel" id="teacher-code-panel" aria-labelledby="code-title" hidden>
           <h2 id="code-title">Your one-time teacher code</h2>
-          <p>Save this code. It is shown once and stays valid until you use it.</p>
+          <p id="code-instructions">Save this code. It is shown once and stays valid until you use it.</p>
           <p class="teacher-username-line">Your username: <strong id="assigned-username"></strong></p>
-          <div class="teacher-code-row">
+          <div class="teacher-code-row" id="demo-code-row">
             <code id="assigned-code"></code>
             <button class="button button--small" id="copy-code" type="button">Copy code</button>
           </div>
 
           <form id="teacher-account-form" class="teacher-form" novalidate>
-            <input id="signup-code" name="code" type="hidden">
+            <div class="teacher-field" id="signup-code-field" hidden>
+              <label for="signup-code">One-time code from your email</label>
+              <input id="signup-code" name="code" type="text" autocomplete="one-time-code" maxlength="43" required>
+            </div>
             <div class="teacher-field">
               <label for="teacher-username">Username</label>
               <input id="teacher-username" name="username" type="text" autocomplete="username" readonly>

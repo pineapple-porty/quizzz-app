@@ -95,7 +95,7 @@
     }
     const button = applicationForm.querySelector("button[type=submit]");
     button.disabled = true;
-    setMessage(applicationMessage, "Creating your demo application…");
+    setMessage(applicationMessage, "Submitting your application…");
     try {
       const response = await fetch("/api/teacher-applications", {
         method: "POST",
@@ -112,8 +112,18 @@
       if (!response.ok) throw new Error(data.error || "Unable to create your application.");
       document.querySelector("#assigned-username").textContent = data.username;
       document.querySelector("#teacher-username").value = data.username;
-      codeOutput.textContent = data.demo_code;
-      codeInput.value = data.demo_code;
+      const isDemo = data.mode === "demo";
+      document.querySelector("#demo-code-row").hidden = !isDemo;
+      document.querySelector("#signup-code-field").hidden = isDemo;
+      codeInput.required = !isDemo;
+      if (isDemo) {
+        codeOutput.textContent = data.demo_code;
+        codeInput.value = data.demo_code;
+      } else {
+        codePanel.querySelector("h2").textContent = "Check your school email";
+        document.querySelector("#code-instructions").textContent = data.message;
+        codeInput.value = "";
+      }
       codePanel.hidden = false;
       applicationForm.hidden = true;
       setMessage(applicationMessage, "");
@@ -157,11 +167,11 @@
       codePanel.querySelector(":scope > p").textContent = `You are signed in as ${data.username}. Your code can no longer be used.`;
       codePanel.querySelector(".teacher-code-row").hidden = true;
       accountForm.hidden = true;
-      const homeLink = document.createElement("a");
-      homeLink.className = "button button--primary";
-      homeLink.href = "/";
-      homeLink.textContent = "Return to zachs-quiz";
-      codePanel.append(homeLink);
+      const teacherToolsLink = document.createElement("a");
+      teacherToolsLink.className = "button button--primary";
+      teacherToolsLink.href = "/teacher.html";
+      teacherToolsLink.textContent = "Open teacher tools";
+      codePanel.append(teacherToolsLink);
     } catch (error) {
       setMessage(accountMessage, error.message || "Unable to create your account. Try again.", true);
       button.disabled = false;

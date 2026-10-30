@@ -1,7 +1,53 @@
+const { domainToASCII } = require("node:url");
+
 const DIRECTORY_ORIGINS = {
   district: "https://nces.ed.gov/ccd/districtsearch/district_list.asp",
   school: "https://nces.ed.gov/ccd/schoolsearch/school_list.asp",
 };
+
+function normalizeEmailDomain(domain) {
+  if (typeof domain !== "string") return null;
+  const normalized = domainToASCII(domain.trim().replace(/\.$/, "").toLowerCase());
+  if (!normalized || normalized.length > 253 || !normalized.includes(".")) return null;
+  const labels = normalized.split(".");
+  if (labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null;
+  return normalized;
+}
+
+function parseEmailDomainAllowlist(serialized) {
+  if (serialized && typeof serialized === "object" && !Array.isArray(serialized)) {
+    return normalizeEmailDomainAllowlist(serialized);
+  }
+  if (typeof serialized !== "string" || !serialized.trim()) return {};
+  try {
+    const parsed = JSON.parse(serialized);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? normalizeEmailDomainAllowlist(parsed)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeEmailDomainAllowlist(value) {
+  const allowlist = {};
+  for (const [institutionKey, domains] of Object.entries(value)) {
+    if (!/^(school:\d{12}|district:\d{7})$/.test(institutionKey) || !Array.isArray(domains)) continue;
+    const normalizedDomains = [...new Set(domains.map(normalizeEmailDomain).filter(Boolean))];
+    if (normalizedDomains.length) allowlist[institutionKey] = normalizedDomains;
+  }
+  return allowlist;
+}
+
+function isVerifiedInstitutionEmail(email, type, id, allowlist) {
+  if (typeof email !== "string") return false;
+  const separator = email.lastIndexOf("@");
+  if (separator <= 0 || separator === email.length - 1) return false;
+  const domain = normalizeEmailDomain(email.slice(separator + 1));
+  if (!domain) return false;
+  const verifiedDomains = parseEmailDomainAllowlist(allowlist)[`${type}:${id}`] || [];
+  return verifiedDomains.includes(domain);
+}
 
 function decodeHtml(value) {
   return value
@@ -72,4 +118,10 @@ async function searchSchoolDirectory(query, fetchImpl = fetch) {
     .slice(0, 30);
 }
 
-module.exports = { parseDirectoryResults, searchSchoolDirectory };
+module.exports = {
+  isVerifiedInstitutionEmail,
+  normalizeEmailDomain,
+  parseEmailDomainAllowlist,
+  parseDirectoryResults,
+  searchSchoolDirectory,
+};
