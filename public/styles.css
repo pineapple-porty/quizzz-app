@@ -1037,7 +1037,14 @@ a {
   padding: clamp(22px, 4vw, 42px);
 }
 
+.quiz-page {
+  padding-top: 46px;
+  padding-bottom: 88px;
+}
+
+.quiz-play-panel h1,
 .quiz-play-panel h3,
+.quiz-results h1,
 .quiz-results h3 {
   margin: 0;
   font-size: clamp(30px, 4vw, 42px);
@@ -1271,6 +1278,7 @@ a {
   border: 1px solid #000;
 }
 
+.quiz-review-item h3,
 .quiz-review-item h5 {
   margin: 0 0 12px;
   font-size: 16px;

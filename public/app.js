@@ -203,7 +203,9 @@ async function loadPlayerAssignments() {
       button.type = "button";
       button.className = "quiz-secondary-button";
       button.textContent = assignment.quiz_title;
-      button.addEventListener("click", () => openQuiz(assignment.quiz_id));
+      button.addEventListener("click", () => {
+        window.location.assign(`/quiz.html?id=${encodeURIComponent(assignment.quiz_id)}`);
+      });
       const state = document.createElement("span");
       state.textContent = ` — ${assignment.completed_at ? "Completed" : "Not completed"}`;
       item.append(button, state);
@@ -263,12 +265,6 @@ leaderboardQuiz?.addEventListener("change", () => loadQuizLeaderboard(leaderboar
 
 const quizList = document.querySelector("#quiz-list");
 const quizListStatus = document.querySelector("#quiz-list-status");
-const quizPlay = document.querySelector("#quiz-play");
-const quizForm = document.querySelector("#quiz-form");
-const quizQuestions = document.querySelector("#quiz-questions");
-const quizFormStatus = document.querySelector("#quiz-form-status");
-const quizResults = document.querySelector("#quiz-results");
-let activeQuiz = null;
 
 function setQuizListStatus(message, isError = false) {
   if (!quizListStatus) return;
@@ -295,13 +291,13 @@ function createQuizCard(quiz) {
   button.className = "quiz-action-button quiz-play-button";
   button.type = "button";
   button.textContent = currentUsername ? "Start quiz" : "Log in to play";
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
     if (!currentUsername) {
       setQuizListStatus("Log in or create an account before starting a quiz.");
       document.querySelector("#account")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-    await openQuiz(quiz.id);
+    window.location.assign(`/quiz.html?id=${encodeURIComponent(quiz.id)}`);
   });
 
   card.append(difficulty, title, description, button);
@@ -327,156 +323,6 @@ async function loadQuizList() {
     setQuizListStatus(error.message, true);
   }
 }
-
-function renderQuizQuestions(quiz) {
-  quizQuestions.replaceChildren();
-  quiz.questions.forEach((question, questionIndex) => {
-    const fieldset = document.createElement("fieldset");
-    fieldset.className = "quiz-question";
-    const legend = document.createElement("legend");
-    legend.textContent = `${questionIndex + 1}. ${question.text}`;
-    fieldset.append(legend);
-
-    question.options.forEach((option, optionIndex) => {
-      const label = document.createElement("label");
-      label.className = "quiz-answer";
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = `question-${questionIndex}`;
-      input.value = String(optionIndex);
-      input.required = true;
-      const letter = document.createElement("span");
-      letter.className = "quiz-answer-letter";
-      letter.textContent = String.fromCharCode(65 + optionIndex);
-      const answerText = document.createElement("span");
-      answerText.textContent = option;
-      label.append(input, letter, answerText);
-      fieldset.append(label);
-    });
-    quizQuestions.append(fieldset);
-  });
-}
-
-async function openQuiz(quizId) {
-  const retrying = activeQuiz?.id === quizId && !quizResults.hidden;
-  setQuizListStatus("");
-  if (retrying) {
-    quizResults.hidden = true;
-    quizPlay.hidden = false;
-    quizFormStatus.textContent = "Loading quiz…";
-  }
-  try {
-    const quiz = await requestJson(`/api/quizzes/${encodeURIComponent(quizId)}`);
-    if (
-      !Array.isArray(quiz.questions) ||
-      quiz.questions.length === 0 ||
-      quiz.questions.some((question) => !Array.isArray(question.options) || question.options.length !== 4)
-    ) {
-      throw new Error("This quiz is not ready to play.");
-    }
-    activeQuiz = quiz;
-    document.querySelector("#quiz-title").textContent = quiz.title;
-    document.querySelector("#quiz-description").textContent = quiz.description || "";
-    document.querySelector("#quiz-meta").textContent = `${String(quiz.difficulty || "").replaceAll("_", " ")} · ${quiz.questions.length} questions`;
-    quizFormStatus.textContent = "";
-    renderQuizQuestions(quiz);
-    quizResults.hidden = true;
-    quizPlay.hidden = false;
-    quizList.hidden = true;
-    quizPlay.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (error) {
-    if (retrying) {
-      quizFormStatus.textContent = error.message;
-    } else {
-      setQuizListStatus(error.message, true);
-    }
-    if (error.message === "Authentication required") {
-      document.querySelector("#account")?.scrollIntoView({ behavior: "smooth" });
-    }
-  }
-}
-
-function showQuizList() {
-  activeQuiz = null;
-  quizPlay.hidden = true;
-  quizResults.hidden = true;
-  quizList.hidden = false;
-  setQuizListStatus("Choose a quiz to get started.");
-  document.querySelector("#topics")?.scrollIntoView({ behavior: "smooth" });
-}
-
-function renderQuizResults(result) {
-  quizPlay.hidden = true;
-  quizResults.hidden = false;
-  document.querySelector("#quiz-score").textContent = `${result.correct} of ${result.total} correct`;
-  document.querySelector("#quiz-percent").textContent = `${new Intl.NumberFormat(undefined, {
-    maximumFractionDigits: 2,
-  }).format(result.percent)}%`;
-  document.querySelector("#quiz-points").textContent = `${result.points_awarded} points earned`;
-  document.querySelector("#quiz-multiplier").textContent = `Multiplier: ×${Number(result.multiplier_applied).toFixed(1)}`;
-  document.querySelector("#quiz-streak").textContent = `Current streak: ${result.new_streak}`;
-  document.querySelector("#quiz-level").textContent = `Level ${result.level}`;
-  const reviewList = document.querySelector("#quiz-review");
-  reviewList.replaceChildren();
-
-  result.review.forEach((item, index) => {
-    const question = activeQuiz.questions[index];
-    const reviewItem = document.createElement("li");
-    reviewItem.className = item.your_answer === item.correct_index ? "quiz-review-item is-correct" : "quiz-review-item is-incorrect";
-    const questionText = document.createElement("h5");
-    questionText.textContent = item.question;
-    const yourAnswer = document.createElement("p");
-    yourAnswer.textContent = `Your answer: ${question.options[item.your_answer]}`;
-    const correctAnswer = document.createElement("p");
-    correctAnswer.textContent = `Correct answer: ${question.options[item.correct_index]}`;
-    reviewItem.append(questionText, yourAnswer, correctAnswer);
-    reviewList.append(reviewItem);
-  });
-  quizResults.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-quizForm?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!activeQuiz) return;
-
-  const answers = activeQuiz.questions.map((_, index) => {
-    const selected = quizForm.querySelector(`input[name="question-${index}"]:checked`);
-    return selected ? Number(selected.value) : null;
-  });
-  if (answers.some((answer) => answer === null)) {
-    quizFormStatus.textContent = "Answer every question before submitting.";
-    return;
-  }
-
-  const submitButton = quizForm.querySelector("button[type=submit]");
-  submitButton.disabled = true;
-  quizFormStatus.textContent = "";
-  try {
-    const result = await requestJson(`/api/quizzes/${encodeURIComponent(activeQuiz.id)}/submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
-    });
-    if (!Array.isArray(result.review) || result.review.length !== activeQuiz.questions.length) {
-      throw new Error("The results response was invalid.");
-    }
-    renderQuizResults(result);
-    loadAttemptHistory();
-    loadPlayerAssignments();
-    loadLeaderboards();
-    loadQuizLeaderboard(leaderboardQuiz?.value || "");
-  } catch (error) {
-    quizFormStatus.textContent = error.message;
-  } finally {
-    submitButton.disabled = false;
-  }
-});
-
-document.querySelector("#quiz-back")?.addEventListener("click", showQuizList);
-document.querySelector("#quiz-results-back")?.addEventListener("click", showQuizList);
-document.querySelector("#quiz-retry")?.addEventListener("click", () => {
-  if (activeQuiz) openQuiz(activeQuiz.id);
-});
 
 if (accountForms && signedInPanel) {
   requestJson("/api/me")
