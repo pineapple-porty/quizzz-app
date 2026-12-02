@@ -29,9 +29,12 @@ CREATE TABLE IF NOT EXISTS teacher_signup_codes (
   code_hash TEXT UNIQUE NOT NULL
     CHECK (code_hash ~ '^[0-9a-f]{64}$'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  available_at TIMESTAMPTZ DEFAULT now(),
   consumed_at TIMESTAMPTZ
 );
 
+ALTER TABLE teacher_signup_codes
+  ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ DEFAULT now();
 CREATE TABLE IF NOT EXISTS quizzes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
@@ -69,3 +72,15 @@ CREATE INDEX IF NOT EXISTS attempts_user_created_idx
 
 CREATE INDEX IF NOT EXISTS attempts_quiz_user_idx
   ON attempts (quiz_id, user_id);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  quiz_id UUID NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  player_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assigned_by UUID NOT NULL REFERENCES users(id),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS assignments_player_status_idx
+  ON assignments (player_id, completed_at, assigned_at DESC);

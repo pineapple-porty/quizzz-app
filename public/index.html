@@ -3,10 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#e8b7b2">
+    <meta name="theme-color" content="#e6eefa">
     <meta name="description" content="A better kind of brain break. Pick a topic, follow your curiosity, and see what you know.">
     <title>zachs-quiz — Big questions. Good vibes.</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
     <script src="/app.js" defer></script>
   </head>
@@ -27,6 +30,7 @@
 
         <nav class="site-nav" id="primary-nav" aria-label="Main navigation">
           <a href="#topics">Topics</a>
+          <a href="#leaderboards">Leaderboards</a>
           <a href="#how-it-works">How it works</a>
           <a href="#account">Log in</a>
           <a href="/teacher-apply.html">Apply for teacher role</a>
@@ -94,48 +98,28 @@
         </div>
       </section>
 
-      <section class="topic-section" id="topics" aria-labelledby="topics-title">
+      <section class="leaderboard-section" id="leaderboards" aria-labelledby="leaderboards-title">
         <div class="shell">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">FOLLOW YOUR CURIOSITY</p>
-              <h2 id="topics-title">Where should we start?</h2>
+              <p class="eyebrow">FRIENDLY COMPETITION</p>
+              <h2 id="leaderboards-title">Leaderboards</h2>
             </div>
-            <p class="section-note">There’s always something new to learn.<br>And something old to finally remember.</p>
+            <label for="leaderboard-quiz">Quiz leaderboard
+              <select id="leaderboard-quiz"><option value="">Choose a quiz</option></select>
+            </label>
           </div>
-
-          <p class="quiz-list-status" id="quiz-list-status" role="status" aria-live="polite">Loading quizzes…</p>
-          <div class="quiz-grid" id="quiz-list"></div>
-
-          <section class="quiz-play-panel" id="quiz-play" aria-labelledby="quiz-title" hidden>
-            <button class="quiz-back-button" id="quiz-back" type="button">← Back to quizzes</button>
-            <p class="quiz-meta" id="quiz-meta"></p>
-            <h3 id="quiz-title"></h3>
-            <p class="quiz-description" id="quiz-description"></p>
-            <p class="quiz-form-status" id="quiz-form-status" role="status" aria-live="polite"></p>
-            <form id="quiz-form">
-              <div class="quiz-question-list" id="quiz-questions"></div>
-              <button class="quiz-action-button" type="submit">Submit answers</button>
-            </form>
-          </section>
-
-          <section class="quiz-results" id="quiz-results" aria-labelledby="quiz-results-title" hidden>
-            <p class="quiz-meta">QUIZ COMPLETE</p>
-            <h3 id="quiz-results-title">Your results</h3>
-            <p class="quiz-score" id="quiz-score"></p>
-            <p class="quiz-percent" id="quiz-percent"></p>
-            <div class="quiz-scoring-summary" aria-live="polite">
-              <p id="quiz-points"></p>
-              <p id="quiz-multiplier"></p>
-              <p id="quiz-streak"></p>
-              <p id="quiz-level"></p>
-            </div>
-            <h4>Answer review</h4>
-            <ol class="quiz-review" id="quiz-review"></ol>
-            <div class="quiz-result-actions">
-              <button class="quiz-action-button" id="quiz-retry" type="button">Retry quiz</button>
-              <button class="quiz-secondary-button" id="quiz-results-back" type="button">Back to quizzes</button>
-            </div>
+          <div class="leaderboard-grid">
+            <section aria-labelledby="overall-leaderboard-title">
+              <h3 id="overall-leaderboard-title">Most completed quizzes</h3>
+              <p id="overall-leaderboard-status" role="status"></p>
+              <ol id="overall-leaderboard" class="leaderboard-list"></ol>
+            </section>
+            <section aria-labelledby="quiz-leaderboard-title">
+              <h3 id="quiz-leaderboard-title">Top quiz scores</h3>
+              <p id="quiz-leaderboard-status" role="status">Choose a quiz to see scores.</p>
+              <ol id="quiz-leaderboard" class="leaderboard-list"></ol>
+            </section>
           </div>
         </div>
       </section>
@@ -199,7 +183,13 @@
             <div class="account-panel" id="signed-in-panel" hidden>
               <h3>You’re signed in</h3>
               <p>Playing as <strong id="signed-in-username"></strong></p>
+              <a class="teacher-tools-link" id="teacher-tools-link" href="/teacher.html" hidden>Open teacher tools</a>
               <button class="account-button" id="logout-button" type="button">Log out</button>
+              <section class="attempt-history" id="player-assignments" aria-labelledby="player-assignments-title" hidden>
+                <h4 id="player-assignments-title">Quizzes assigned to you</h4>
+                <p id="player-assignments-status" role="status"></p>
+                <ul id="player-assignments-list"></ul>
+              </section>
               <section class="attempt-history" id="attempt-history" aria-labelledby="attempt-history-title" hidden>
                 <h4 id="attempt-history-title">Your quiz history</h4>
                 <p id="attempt-history-status" role="status" aria-live="polite"></p>
@@ -207,6 +197,20 @@
               </section>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="topic-section" id="topics" aria-labelledby="topics-title">
+        <div class="shell">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">FOLLOW YOUR CURIOSITY</p>
+              <h2 id="topics-title">Where should we start?</h2>
+            </div>
+            <p class="section-note">There’s always something new to learn.<br>And something old to finally remember.</p>
+          </div>
+          <p class="quiz-list-status" id="quiz-list-status" role="status" aria-live="polite">Loading quizzes…</p>
+          <div class="quiz-grid" id="quiz-list"></div>
         </div>
       </section>
     </main>

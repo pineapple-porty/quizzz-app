@@ -6,7 +6,7 @@ const {
   preparePassword,
   writeSessionCookie,
 } = require("./auth");
-const { searchSchoolDirectory } = require("./school-directory");
+const { isVerifiedInstitutionEmail, searchSchoolDirectory } = require("./school-directory");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -53,6 +53,8 @@ function installTeacherSignupRoutes(app, {
   secureCookies,
   demoMode,
   searchDirectory = searchSchoolDirectory,
+  sendTeacherCode,
+  emailDomainAllowlist = process.env.TEACHER_EMAIL_DOMAIN_ALLOWLIST,
 }) {
   app.get("/api/teacher-applications/search", async (request, response) => {
     const query = typeof request.query.q === "string" ? request.query.q.trim() : "";
@@ -69,11 +71,11 @@ function installTeacherSignupRoutes(app, {
   });
 
   app.post("/api/teacher-applications", async (request, response) => {
-    if (!demoMode) {
-      return response.status(503).json({ error: "Teacher applications are unavailable until email delivery and district verification are configured." });
-    }
     if (!databaseConfigured || !isValidSessionSecret(sessionSecret)) {
       return response.status(503).json({ error: "Teacher applications are unavailable right now." });
+    }
+    if (!demoMode && typeof sendTeacherCode !== "function") {
+      return response.status(503).json({ error: "Teacher applications are unavailable until email delivery is configured." });
     }
     if (!validApplication(request.body)) {
       return response.status(400).json({ error: "Enter your name, email, and choose a listed U.S. school or district." });
@@ -86,14 +88,18 @@ function installTeacherSignupRoutes(app, {
           match.name.toLocaleLowerCase("en-US") === name.trim().toLocaleLowerCase("en-US"))) {
         return response.status(400).json({ error: "Choose a school or district from the official directory results." });
       }
+      if (!demoMode && !isVerifiedInstitutionEmail(request.body.email.trim(), type, id, emailDomainAllowlist)) {
+        return response.status(400).json({ error: "Use a verified school or district email address for the selected institution." });
+      }
 
       const client = await pool.connect();
       const code = randomBytes(32).toString("base64url");
+      const codeHash = createCodeHash(code);
       const base = usernameBase(request.body.name.trim());
+      let username;
       try {
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", [base]);
-        let username;
         for (let suffix = 1; suffix <= 1000; suffix += 1) {
           const candidate = usernameWithSuffix(base, suffix);
           const exists = await client.query(
@@ -107,33 +113,69 @@ function installTeacherSignupRoutes(app, {
           }
         }
         if (!username) throw new Error("Unable to reserve a unique teacher username");
-        await client.query(
-          "INSERT INTO teacher_signup_codes (username, code_hash) VALUES ($1, $2)",
-          [username, createCodeHash(code)],
-        );
+        if (demoMode) {
+          await client.query(
+            "INSERT INTO teacher_signup_codes (username, code_hash) VALUES ($1, $2)",
+            [username, codeHash],
+          );
+        } else {
+          await client.query(
+            "INSERT INTO teacher_signup_codes (username, code_hash, available_at) VALUES ($1, $2, NULL)",
+            [username, codeHash],
+          );
+        }
         await client.query("COMMIT");
-        response.status(201).json({
-          username,
-          demo_code: code,
-          mode: "demo",
-          message: "This demo code is displayed only once and is valid until used.",
-        });
       } catch (error) {
         try { await client.query("ROLLBACK"); } catch {}
         throw error;
       } finally {
         client.release();
       }
+
+      if (demoMode) {
+        return response.status(201).json({
+          username,
+          demo_code: code,
+          mode: "demo",
+          message: "This demo code is displayed only once and is valid until used.",
+        });
+      }
+
+      try {
+        await sendTeacherCode({
+          to: request.body.email.trim(),
+          username,
+          code,
+          institutionName: name.trim(),
+        });
+        const activation = await pool.query(
+          "UPDATE teacher_signup_codes SET available_at = now() WHERE code_hash = $1 AND available_at IS NULL",
+          [codeHash],
+        );
+        if (activation.rowCount !== 1) throw new Error("Unable to activate delivered teacher code");
+        return response.status(201).json({
+          username,
+          mode: "email",
+          message: "Check your school email for your one-time teacher code.",
+        });
+      } catch (error) {
+        try {
+          await pool.query(
+            "DELETE FROM teacher_signup_codes WHERE code_hash = $1 AND available_at IS NULL",
+            [codeHash],
+          );
+        } catch (cleanupError) {
+          console.error("Unable to remove an inactive teacher signup code");
+        }
+        throw error;
+      }
     } catch (error) {
-      console.error("Teacher application failed:", error.message);
-      response.status(500).json({ error: "Unable to create a teacher application right now." });
+      console.error("Teacher application failed", error.code || error.name || "unknown error");
+      response.status(503).json({ error: "Unable to send your teacher code right now. Your application was not completed; try again later." });
     }
   });
 
   app.post("/api/auth/register-teacher", async (request, response) => {
-    if (!demoMode) {
-      return response.status(503).json({ error: "Teacher signup is unavailable until email delivery is configured." });
-    }
     if (!databaseConfigured || !isValidSessionSecret(sessionSecret)) {
       return response.status(503).json({ error: "Teacher signup is unavailable right now." });
     }
@@ -151,7 +193,7 @@ function installTeacherSignupRoutes(app, {
         await client.query("BEGIN");
         const inviteResult = await client.query(
           `SELECT id, username FROM teacher_signup_codes
-           WHERE code_hash = $1 AND consumed_at IS NULL
+           WHERE code_hash = $1 AND consumed_at IS NULL AND available_at IS NOT NULL
            FOR UPDATE`,
           [createCodeHash(code)],
         );
